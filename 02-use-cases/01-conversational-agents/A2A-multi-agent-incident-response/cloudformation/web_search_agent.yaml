@@ -18,7 +18,7 @@ Parameters:
   GitHubURL:
     Type: String
     Description: Github URL of the project
-    Default: https://github.com/awslabs/amazon-bedrock-agentcore-samples.git
+    Default: https://github.com/sachin6863/agentcore-samples.git
 
   AgentDirectory:
     Type: String
@@ -149,8 +149,8 @@ Resources:
     Type: AWS::ECR::Repository
     DeletionPolicy: Delete
     Properties:
-            ImageTagMutability: IMMUTABLE
-ImageScanningConfiguration:
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
         ScanOnPush: true
       LifecyclePolicy:
         LifecyclePolicyText: |
@@ -256,7 +256,7 @@ ImageScanningConfiguration:
                 - pwd
                 - ls -la
                 - echo "Navigating to agent directory..."
-                - cd 02-use-cases/A2A-multi-agent-incident-response/
+                - cd 02-use-cases/01-conversational-agents/A2A-multi-agent-incident-response/
                 - cd ${AGENT_DIRECTORY}
                 - echo "Contents of agent directory:"
                 - ls -la
@@ -865,7 +865,7 @@ ImageScanningConfiguration:
                     For explicit preference, extract only preference that the user has explicitly shared. Do not infer user's preference.
                     For implicit preference, it is allowed to infer user's preference, but only the ones with strong signals, such as requesting something multiple times.
                     Assistant:
-                  ModelId: "global.anthropic.claude-haiku-4-5-20251001-v1:0"
+                  ModelId: "us.amazon.nova-lite-v1:0"
         - SemanticMemoryStrategy: 
             Name: SemanticMemory
             Namespaces:
@@ -916,8 +916,8 @@ ImageScanningConfiguration:
   AgentRuntimeLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-            RetentionInDays: 30
-LogGroupClass: STANDARD
+      RetentionInDays: 30
+      LogGroupClass: STANDARD
       LogGroupName: !Sub "/aws/vendedlogs/bedrock-agentcore/${AgentRuntime.AgentRuntimeId}"
 
   AgentRuntimeDeliverSourceApplicationLogs:

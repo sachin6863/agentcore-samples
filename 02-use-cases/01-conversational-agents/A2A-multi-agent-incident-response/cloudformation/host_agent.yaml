@@ -1,15 +1,15 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: "Host Agent Runtime - ADK-based agent for multi-agent incident response orchestration with Google AI integration"
+Description: "Host Agent Runtime - ADK-based agent for multi-agent incident response orchestration with OpenAI integration"
 
 Parameters:
-  GoogleApiKey:
+  OpenAIKey:
     Type: String
-    Description: Google API Key
+    Description: OpenAI API Key
 
   GitHubURL:
     Type: String
     Description: Github URL of the project
-    Default: https://github.com/awslabs/amazon-bedrock-agentcore-samples.git
+    Default: https://github.com/sachin6863/agentcore-samples.git
 
   AgentDirectory:
     Type: String
@@ -20,10 +20,10 @@ Parameters:
     Type: String
     Description: Name of the Cognito CloudFormation stack to import values from
 
-  GoogleModelId:
+  OpenAIModelId:
     Type: String
-    Description: Google model id
-    Default: 'gemini-2.5-flash'
+    Description: OpenAI model id
+    Default: 'gpt-4o-mini'
 
 Resources:
   AgentCoreRuntimeExecutionRole:
@@ -127,8 +127,8 @@ Resources:
     Type: AWS::ECR::Repository
     DeletionPolicy: Delete
     Properties:
-            ImageTagMutability: IMMUTABLE
-ImageScanningConfiguration:
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
         ScanOnPush: true
       LifecyclePolicy:
         LifecyclePolicyText: |
@@ -234,7 +234,7 @@ ImageScanningConfiguration:
                 - pwd
                 - ls -la
                 - echo "Navigating to agent directory..."
-                - cd 02-use-cases/A2A-multi-agent-incident-response/
+                - cd 02-use-cases/01-conversational-agents/A2A-multi-agent-incident-response/
                 - cd ${AGENT_DIRECTORY}
                 - echo "Contents of agent directory:"
                 - ls -la
@@ -723,9 +723,8 @@ ImageScanningConfiguration:
           AllowedClients:
             - Fn::ImportValue: !Sub '${CognitoStackName}-WebUserPoolClientId'
       EnvironmentVariables:
-        GOOGLE_MODEL_ID: !Ref GoogleModelId
-        GOOGLE_API_KEY: !Ref GoogleApiKey
-        GOOGLE_GENAI_USE_VERTEXAI: 0
+        MODEL_ID: !Ref OpenAIModelId
+        OPENAI_API_KEY: !Ref OpenAIKey
         MCP_REGION: !Sub '${AWS::Region}'
       Tags:
         Name: !Sub '${AWS::StackName}-Agent-Runtime'
@@ -733,8 +732,8 @@ ImageScanningConfiguration:
   AgentRuntimeLogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-            RetentionInDays: 30
-LogGroupClass: STANDARD
+      RetentionInDays: 30
+      LogGroupClass: STANDARD
       LogGroupName: !Sub "/aws/vendedlogs/bedrock-agentcore/${AgentRuntime.AgentRuntimeId}"
 
   AgentRuntimeDeliverSourceApplicationLogs:

@@ -381,18 +381,6 @@ def collect_deployment_parameters(account_id: str = None) -> Dict[str, Any]:
     print_header("AWS Configuration")
     config["aws"] = {
         "region": "us-west-2",  # Fixed to us-west-2 as verified in pre-checks
-        "bedrock_model_id": get_input(
-            "Bedrock Model ID",
-            default=(
-                existing_config.get("aws", {}).get(
-                    "bedrock_model_id",
-                    "global.anthropic.claude-sonnet-4-5-20250929-v1:0",
-                )
-                if use_existing
-                else "global.anthropic.claude-sonnet-4-5-20250929-v1:0"
-            ),
-            required=True,
-        ),
     }
     print_info("Region is fixed to us-west-2 (verified in pre-checks)")
 
@@ -508,10 +496,10 @@ def collect_deployment_parameters(account_id: str = None) -> Dict[str, Any]:
             default=(
                 existing_config.get("github", {}).get(
                     "url",
-                    "https://github.com/awslabs/amazon-bedrock-agentcore-samples.git",
+                    "https://github.com/sachin6863/agentcore-samples.git",
                 )
                 if use_existing
-                else "https://github.com/awslabs/amazon-bedrock-agentcore-samples.git"
+                else "https://github.com/sachin6863/agentcore-samples.git"
             ),
             required=True,
         ),
@@ -544,7 +532,7 @@ def collect_deployment_parameters(account_id: str = None) -> Dict[str, Any]:
         config["api_keys"] = {
             "openai": get_secret("OpenAI API Key", required=True),
             "openai_model": get_input(
-                "OpenAI Model ID",
+                "OpenAI Model ID (web search agent)",
                 default=(
                     existing_config.get("api_keys", {}).get("openai_model", "gpt-4o-2024-08-06")
                     if use_existing
@@ -552,20 +540,33 @@ def collect_deployment_parameters(account_id: str = None) -> Dict[str, Any]:
                 ),
                 required=True,
             ),
-            "tavily": get_secret("Tavily API Key", required=True),
-            "google": get_secret("Google API Key (for ADK)", required=True),
-            "google_model": get_input(
-                "Google Model ID",
+            "openai_model_host": get_input(
+                "OpenAI Model ID (host agent)",
                 default=(
-                    existing_config.get("api_keys", {}).get("google_model", "gemini-2.5-flash")
+                    existing_config.get("api_keys", {}).get("openai_model_host", "gpt-4o-mini")
                     if use_existing
-                    else "gemini-2.5-flash"
+                    else "gpt-4o-mini"
                 ),
                 required=True,
             ),
+            "openai_model_monitoring": get_input(
+                "OpenAI Model ID (monitoring agent)",
+                default=(
+                    existing_config.get("api_keys", {}).get("openai_model_monitoring", "gpt-4o-mini")
+                    if use_existing
+                    else "gpt-4o-mini"
+                ),
+                required=True,
+            ),
+            "tavily": get_secret("Tavily API Key", required=True),
         }
     else:
         config["api_keys"] = existing_config.get("api_keys", {})
+
+    # Configs saved before the OpenAI migration have no per-agent model ids
+    config["api_keys"].setdefault("openai_model", "gpt-4o-2024-08-06")
+    config["api_keys"].setdefault("openai_model_host", "gpt-4o-mini")
+    config["api_keys"].setdefault("openai_model_monitoring", "gpt-4o-mini")
 
     return config
 
@@ -576,7 +577,6 @@ def display_configuration(config: Dict[str, Any]):
 
     print(f"{Colors.BOLD}AWS Configuration:{Colors.END}")
     print(f"  Region: {config['aws']['region']}")
-    print(f"  Bedrock Model ID: {config['aws']['bedrock_model_id']}")
 
     print(f"\n{Colors.BOLD}CloudFormation Stacks:{Colors.END}")
     print(f"  Cognito: {config['stacks']['cognito']}")
@@ -603,8 +603,10 @@ def display_configuration(config: Dict[str, Any]):
 
     print(f"\n{Colors.BOLD}API Keys:{Colors.END}")
     print(f"  OpenAI API Key: {'*' * 20} (configured)")
+    print(f"  OpenAI Model ID (web search): {config['api_keys']['openai_model']}")
+    print(f"  OpenAI Model ID (host): {config['api_keys']['openai_model_host']}")
+    print(f"  OpenAI Model ID (monitoring): {config['api_keys']['openai_model_monitoring']}")
     print(f"  Tavily API Key: {'*' * 20} (configured)")
-    print(f"  Google API Key: {'*' * 20} (configured)")
 
     print()
 
@@ -851,7 +853,8 @@ def deploy_monitoring_agent(config: Dict[str, Any]) -> bool:
             f"ParameterKey=GitHubURL,ParameterValue={config['github']['url']}",
             f"ParameterKey=CognitoStackName,ParameterValue={config['stacks']['cognito']}",
             f"ParameterKey=SmithyModelS3Bucket,ParameterValue={config['s3']['smithy_models_bucket']}",
-            f"ParameterKey=BedrockModelId,ParameterValue={config['aws']['bedrock_model_id']}",
+            f"ParameterKey=OpenAIKey,ParameterValue={config['api_keys']['openai']}",
+            f"ParameterKey=OpenAIModelId,ParameterValue={config['api_keys']['openai_model_monitoring']}",
         ],
         region=config["aws"]["region"],
         bucket_name=config["s3"]["smithy_models_bucket"],
@@ -885,8 +888,8 @@ def deploy_host_agent(config: Dict[str, Any]) -> bool:
         stack_name=config["stacks"]["host_agent"],
         template_file="cloudformation/host_agent.yaml",
         parameters=[
-            f"ParameterKey=GoogleApiKey,ParameterValue={config['api_keys']['google']}",
-            f"ParameterKey=GoogleModelId,ParameterValue={config['api_keys']['google_model']}",
+            f"ParameterKey=OpenAIKey,ParameterValue={config['api_keys']['openai']}",
+            f"ParameterKey=OpenAIModelId,ParameterValue={config['api_keys']['openai_model_host']}",
             f"ParameterKey=GitHubURL,ParameterValue={config['github']['url']}",
             f"ParameterKey=CognitoStackName,ParameterValue={config['stacks']['cognito']}",
         ],
@@ -938,7 +941,8 @@ def deploy_agents_parallel(config: Dict[str, Any]) -> bool:
                 f"ParameterKey=GitHubURL,ParameterValue={config['github']['url']}",
                 f"ParameterKey=CognitoStackName,ParameterValue={config['stacks']['cognito']}",
                 f"ParameterKey=SmithyModelS3Bucket,ParameterValue={config['s3']['smithy_models_bucket']}",
-                f"ParameterKey=BedrockModelId,ParameterValue={config['aws']['bedrock_model_id']}",
+                f"ParameterKey=OpenAIKey,ParameterValue={config['api_keys']['openai']}",
+                f"ParameterKey=OpenAIModelId,ParameterValue={config['api_keys']['openai_model_monitoring']}",
             ],
         ),
         (
@@ -960,8 +964,8 @@ def deploy_agents_parallel(config: Dict[str, Any]) -> bool:
             "host_agent",
             "cloudformation/host_agent.yaml",
             [
-                f"ParameterKey=GoogleApiKey,ParameterValue={config['api_keys']['google']}",
-                f"ParameterKey=GoogleModelId,ParameterValue={config['api_keys']['google_model']}",
+                f"ParameterKey=OpenAIKey,ParameterValue={config['api_keys']['openai']}",
+                f"ParameterKey=OpenAIModelId,ParameterValue={config['api_keys']['openai_model_host']}",
                 f"ParameterKey=GitHubURL,ParameterValue={config['github']['url']}",
                 f"ParameterKey=CognitoStackName,ParameterValue={config['stacks']['cognito']}",
             ],

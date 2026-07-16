@@ -16,7 +16,11 @@ ssm = boto3.client("ssm")
 agentcore_client = boto3.client("bedrock-agentcore")
 
 # Configuration with validation
-MODEL_ID = os.getenv("MODEL_ID", "global.anthropic.claude-haiku-4-5-20251001-v1:0")
+MODEL_ID = os.getenv("MODEL_ID", "gpt-4o-mini")
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+if not OPENAI_API_KEY:
+    raise RuntimeError("Missing OPENAI_API_KEY environment variable")
 
 MEMORY_ID = os.getenv("MEMORY_ID")
 if not MEMORY_ID:

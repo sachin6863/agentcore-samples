@@ -2,7 +2,7 @@ from bedrock_agentcore.memory import MemoryClient
 from memory_hook import MonitoringMemoryHooks
 from prompt import SYSTEM_PROMPT
 from strands import Agent
-from strands.models import BedrockModel
+from strands.models.openai import OpenAIModel
 from utils import create_gateway_client
 
 
@@ -18,7 +18,7 @@ class MonitoringAgent:
         session_id: str,
         workload_token: str,
     ):
-        bedrock_model = BedrockModel(model_id=model_id, region_name=region_name)
+        openai_model = OpenAIModel(model_id=model_id)
         memory_client = MemoryClient(region_name=region_name)
 
         monitoring_hooks = MonitoringMemoryHooks(
@@ -36,7 +36,7 @@ class MonitoringAgent:
             name="Monitoring Agent",
             description="A monitoring agent that handles CloudWatch logs, metrics, dashboards, and AWS service monitoring",
             system_prompt=SYSTEM_PROMPT,
-            model=bedrock_model,
+            model=openai_model,
             tools=gateway_tools,
             hooks=[monitoring_hooks],
         )
