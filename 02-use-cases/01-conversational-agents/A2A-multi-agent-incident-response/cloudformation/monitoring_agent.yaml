@@ -869,7 +869,7 @@ Resources:
 
                     Format each extracted fact as a clear, concise statement that could stand alone as a reference point in a monitoring dashboard.
                     Assistant:
-                  ModelId: "us.amazon.nova-lite-v1:0"
+                  ModelId: "apac.amazon.nova-lite-v1:0"
                 Consolidation:
                   AppendToPrompt: |
                     Human: You are a monitoring knowledge manager responsible for maintaining a coherent database of AWS infrastructure and application metrics.
@@ -893,7 +893,7 @@ Resources:
 
                     The monitoring knowledge base must maintain both precision and temporal context to support effective incident analysis and pattern recognition.
                     Assistant:
-                  ModelId: "us.amazon.nova-lite-v1:0"
+                  ModelId: "apac.amazon.nova-lite-v1:0"
         - SemanticMemoryStrategy: 
             Name: SemanticMemory
             Namespaces:
