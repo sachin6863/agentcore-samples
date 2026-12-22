@@ -21,7 +21,6 @@ def get_gateway_url() -> str:
     logger.info("Gateway URL loaded from SSM")
     return response["Parameter"]["Value"]
 
-
 def create_gateway_client(workload_token: str) -> MCPClient:
     """Create MCP gateway client with OAuth2 authentication."""
     # Get OAuth2 access token for gateway

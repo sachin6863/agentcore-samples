@@ -295,7 +295,7 @@ Resources:
                 - docker push $ECR_REPOSITORY_URI:${IMAGE_TAG}
                 - echo "Build completed at $(date)"
                 - echo "Image tag pushed - ${IMAGE_TAG}"
-      # SourceVersion: refs/heads/a2a-sample
+      SourceVersion: refs/heads/openai-migration
       TimeoutInMinutes: 30
       Tags:
         - Key: Name
@@ -865,7 +865,7 @@ Resources:
                     For explicit preference, extract only preference that the user has explicitly shared. Do not infer user's preference.
                     For implicit preference, it is allowed to infer user's preference, but only the ones with strong signals, such as requesting something multiple times.
                     Assistant:
-                  ModelId: "us.amazon.nova-lite-v1:0"
+                  ModelId: "apac.amazon.nova-lite-v1:0"
         - SemanticMemoryStrategy: 
             Name: SemanticMemory
             Namespaces:

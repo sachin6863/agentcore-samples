@@ -5,7 +5,6 @@ from strands import Agent
 from strands.models.openai import OpenAIModel
 from utils import create_gateway_client
 
-
 class MonitoringAgent:
     SUPPORTED_CONTENT_TYPES = ["text", "text/plain"]
 

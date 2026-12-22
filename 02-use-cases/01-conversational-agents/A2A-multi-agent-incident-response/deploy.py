@@ -268,29 +268,38 @@ def check_aws_credentials() -> bool:
         return False
 
 
+# Region this deployment targets. Set by check_aws_region() from the AWS CLI config.
+DEPLOY_REGION: Optional[str] = None
+
+# Regions this sample is configured for (the memory model in the CloudFormation
+# templates uses the apac. inference profile). Others may work if AgentCore
+# (Runtime with A2A, Gateway, Memory) is available there.
+KNOWN_REGIONS = {"ap-southeast-2"}
+
+
 def check_aws_region() -> Tuple[bool, Optional[str]]:
-    """Check if AWS region is configured and is us-west-2"""
+    """Check that an AWS region is configured and record it for the deployment"""
+    global DEPLOY_REGION
     success, output = run_command(["aws", "configure", "get", "region"])
     if success and output:
         region = output.strip()
-        if region == "us-west-2":
-            print_success("AWS region is correctly set to us-west-2")
-            return (True, region)
+        DEPLOY_REGION = region
+        if region in KNOWN_REGIONS:
+            print_success(f"AWS region is set to {region}")
         else:
-            print_error(f"AWS region is set to '{region}' but must be 'us-west-2'")
-            print_info("This solution is only supported in us-west-2")
-            print_info("Change region: aws configure set region us-west-2")
-            return (False, region)
+            print_warning(f"AWS region is set to '{region}', which this sample is not configured for")
+            print_info("Make sure Amazon Bedrock AgentCore (Runtime, Gateway, Memory) is available there")
+        return (True, region)
     else:
         print_error("AWS region is not configured")
-        print_info("Configure region: aws configure set region us-west-2")
+        print_info("Configure region: aws configure set region <region>")
         return (False, None)
 
 
 def check_bedrock_model_access() -> bool:
     """Check if Bedrock model access is enabled"""
     print_info("Checking Bedrock model access...")
-    success, output = run_command(["aws", "bedrock", "list-foundation-models", "--region", "us-west-2"])
+    success, output = run_command(["aws", "bedrock", "list-foundation-models", "--region", DEPLOY_REGION])
     if success:
         print_success("Bedrock API is accessible")
         return True
@@ -377,12 +386,12 @@ def collect_deployment_parameters(account_id: str = None) -> Dict[str, Any]:
 
     config = {}
 
-    # AWS Configuration (region is fixed to us-west-2)
+    # AWS Configuration (region comes from the AWS CLI config, verified in pre-checks)
     print_header("AWS Configuration")
     config["aws"] = {
-        "region": "us-west-2",  # Fixed to us-west-2 as verified in pre-checks
+        "region": DEPLOY_REGION,
     }
-    print_info("Region is fixed to us-west-2 (verified in pre-checks)")
+    print_info(f"Deploying to region {DEPLOY_REGION} (from AWS CLI config)")
 
     # Stack Names with validation
     print_header("CloudFormation Stack Names")
@@ -472,7 +481,7 @@ def collect_deployment_parameters(account_id: str = None) -> Dict[str, Any]:
         is_valid, message = validate_bucket_name(bucket_name)
         if is_valid:
             # Check if bucket already exists
-            if check_s3_bucket_exists(bucket_name, "us-west-2"):
+            if check_s3_bucket_exists(bucket_name, DEPLOY_REGION):
                 print_warning(f"Bucket '{bucket_name}' already exists. You can use it if you own it.")
                 use_existing_bucket = get_input(
                     "Use this existing bucket? (yes/no)", default="yes", required=True
@@ -504,12 +513,12 @@ def collect_deployment_parameters(account_id: str = None) -> Dict[str, Any]:
             required=True,
         ),
         # Agent directories are taken from CloudFormation defaults - not configurable
-        "monitoring_agent_directory": "monitoring_agent",
+        "monitoring_agent_directory": "monitoring_strands_agent",
         "web_search_agent_directory": "web_search_openai_agents",
         "host_agent_directory": "host_adk_agent",
     }
     print_info(
-        "Agent directories will use CloudFormation defaults (monitoring_agent, web_search_openai_agents, host_adk_agent)"
+        "Agent directories will use CloudFormation defaults (monitoring_strands_agent, web_search_openai_agents, host_adk_agent)"
     )
 
     # API Keys

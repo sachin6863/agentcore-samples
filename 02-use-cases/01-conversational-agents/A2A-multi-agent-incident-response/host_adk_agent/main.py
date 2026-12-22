@@ -59,7 +59,7 @@ async def call_agent(payload: dict, context):
         raise KeyError("'prompt' field is required in payload")
 
     in_memory_session = session_service.get_session_sync(app_name=APP_NAME, user_id=actor_id, session_id=session_id)
-
+    
     if not in_memory_session:
         # Session doesn't exist, create it
         _ = session_service.create_session_sync(app_name=APP_NAME, user_id=actor_id, session_id=session_id)
@@ -67,7 +67,7 @@ async def call_agent(payload: dict, context):
     runner = Runner(agent=root_agent, app_name=APP_NAME, session_service=session_service)
 
     content = types.Content(role="user", parts=[types.Part(text=query)])
-
+    
     # Use async run to properly maintain event loop across invocations
     async for event in runner.run_async(user_id=actor_id, session_id=session_id, new_message=content):
         yield event

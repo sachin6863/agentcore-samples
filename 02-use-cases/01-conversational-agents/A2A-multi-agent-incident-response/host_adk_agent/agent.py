@@ -53,7 +53,7 @@ def _create_client_factory(provider_name: str, session_id: str, actor_id: str):
                 "X-Amzn-Bedrock-AgentCore-Runtime-Session-Id": session_id,
                 "X-Amzn-Bedrock-AgentCore-Runtime-Custom-Actorid": actor_id,
             }
-
+            
             return httpx.AsyncClient(
                 timeout=httpx.Timeout(timeout=300.0),
                 headers=headers,
@@ -121,7 +121,7 @@ def get_root_agent(session_id: str, actor_id: str):
         f"https://bedrock-agentcore.{region}.amazonaws.com/runtimes/"
         f"{quote(MONITOR_AGENT_ARN, safe='')}/invocations/.well-known/agent-card.json"
     )
-
+    
     monitor_agent = RemoteA2aAgent(
         name="monitor_agent",
         description="Agent that handles monitoring tasks.",
@@ -149,7 +149,7 @@ def get_root_agent(session_id: str, actor_id: str):
             actor_id=actor_id,
         ),
     )
-
+    
     # Create root agent
     root_agent = Agent(
         model=LiteLlm(model=f"openai/{MODEL_ID}"),
@@ -157,7 +157,6 @@ def get_root_agent(session_id: str, actor_id: str):
         instruction=SYSTEM_PROMPT,
         sub_agents=[monitor_agent, websearch_agent],
     )
-
     return root_agent
 
 

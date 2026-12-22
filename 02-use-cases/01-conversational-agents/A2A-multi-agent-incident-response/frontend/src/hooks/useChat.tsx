@@ -23,7 +23,7 @@ export function ChatProvider({ children }: ChatProviderProps) {
     isStreaming: false,
     sessionId: generateUUID(),
     agentArn: import.meta.env.VITE_AGENT_ARN || '',
-    region: import.meta.env.VITE_AWS_REGION || 'us-west-2',
+    region: import.meta.env.VITE_AWS_REGION || 'ap-southeast-2',
   });
 
   const [isInitialized, setIsInitialized] = useState(false);
